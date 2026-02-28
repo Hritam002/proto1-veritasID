@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Shield, Fingerprint, Lock, Zap, Globe, CheckCircle2 } from "lucide-react";
 import { GlassCard } from "../components/glass-card";
-import { GlowButton } from "../components/glow-button";
+import { GradientButton } from "../components/ui/gradient-button";
 import { ScrollReveal } from "../components/scroll-reveal";
 import { TrustScoreMeter } from "../components/trust-score-meter";
 import { motion } from "motion/react";
@@ -66,14 +66,14 @@ export function Landing() {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             <Link to="/generate">
-              <GlowButton variant="primary" size="lg">
+              <GradientButton>
                 Generate VeritasID
-              </GlowButton>
+              </GradientButton>
             </Link>
             <Link to="/verify">
-              <GlowButton variant="outline" size="lg">
+              <GradientButton variant="variant">
                 Verify Content
-              </GlowButton>
+              </GradientButton>
             </Link>
           </motion.div>
           
@@ -209,9 +209,9 @@ export function Landing() {
                 Join thousands of users who trust VeritasID for content authentication
               </p>
               <Link to="/generate">
-                <GlowButton variant="primary" size="lg">
+                <GradientButton>
                   Get Started Now
-                </GlowButton>
+                </GradientButton>
               </Link>
             </GlassCard>
           </div>

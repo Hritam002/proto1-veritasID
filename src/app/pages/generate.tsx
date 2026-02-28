@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { FileText, Sparkles } from "lucide-react";
 import { GlassCard } from "../components/glass-card";
-import { GlowButton } from "../components/glow-button";
+import { GradientButton } from "../components/ui/gradient-button";
 import { SmartInput } from "../components/smart-input";
 import { CertificateCard } from "../components/certificate-card";
 import { StepProgress } from "../components/step-progress";
 import { ScrollReveal } from "../components/scroll-reveal";
+import { LoadingOverlay } from "../components/ui/loading-overlay";
 import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 
 export function Generate() {
   const [content, setContent] = useState("");
@@ -14,11 +16,13 @@ export function Generate() {
   const [certificate, setCertificate] = useState<any>(null);
   const [currentStep, setCurrentStep] = useState(0);
   
+
   const steps = [
     { label: "Input Content", description: "Paste or type your content" },
     { label: "Generate ID", description: "Creating unique signature" },
     { label: "Certificate Ready", description: "View your VeritasID" },
   ];
+
   
   const handleGenerate = async () => {
     setIsGenerating(true);
@@ -45,9 +49,13 @@ export function Generate() {
           })
         };
         setCertificate(formattedCert);
+        toast.success("VeritasID successfully generated!");
+      } else {
+        toast.error("Generation failed", { description: data.error || "Unknown error" });
       }
     } catch (error) {
       console.error("Error generating passport:", error);
+      toast.error("Connection Error", { description: "Failed to connect to the VeritasID server." });
     }
     
     setCurrentStep(2);
@@ -61,8 +69,10 @@ export function Generate() {
   };
   
   return (
-    <div className="min-h-screen px-6 py-12">
-      <div className="max-w-5xl mx-auto">
+    <>
+      <LoadingOverlay isVisible={isGenerating} message="Generating VeritasID..." />
+      <div className="min-h-screen px-6 py-12">
+        <div className="max-w-5xl mx-auto">
         {/* Header */}
         <ScrollReveal>
           <div className="text-center w-full flex flex-col items-center mb-12">
@@ -116,8 +126,7 @@ export function Generate() {
                   />
                   
                   <div className="flex gap-4">
-                    <GlowButton
-                      variant="primary"
+                    <GradientButton
                       className="flex-1"
                       onClick={handleGenerate}
                       disabled={!content.trim() || isGenerating}
@@ -135,7 +144,7 @@ export function Generate() {
                       ) : (
                         "Generate VeritasID"
                       )}
-                    </GlowButton>
+                    </GradientButton>
                   </div>
                   
                   {/* Info Cards */}
@@ -180,17 +189,18 @@ export function Generate() {
               
               {/* Actions */}
               <div className="flex gap-4">
-                <GlowButton variant="outline" onClick={handleReset} className="flex-1">
+                <GradientButton variant="variant" onClick={handleReset} className="flex-1">
                   Generate Another
-                </GlowButton>
-                <GlowButton variant="primary" onClick={() => window.print()} className="flex-1">
+                </GradientButton>
+                <GradientButton onClick={() => window.print()} className="flex-1">
                   Download PDF
-                </GlowButton>
+                </GradientButton>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
     </div>
+    </>
   );
 }

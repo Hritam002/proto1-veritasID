@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { Infinity, Rocket, Shield, Brain, Play, ChevronDown } from 'lucide-react';
 
 const AnoAI = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -10,9 +11,8 @@ const AnoAI = () => {
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
     const material = new THREE.ShaderMaterial({
@@ -29,7 +29,7 @@ const AnoAI = () => {
         uniform float iTime;
         uniform vec2 iResolution;
 
-        #define NUM_OCTAVES 4
+        #define NUM_OCTAVES 3
 
         float rand(vec2 n) {
           return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
@@ -39,6 +39,7 @@ const AnoAI = () => {
           vec2 ip = floor(p);
           vec2 u = fract(p);
           u = u*u*(3.0-2.0*u);
+
           float res = mix(
             mix(rand(ip), rand(ip + vec2(1.0, 0.0)), u.x),
             mix(rand(ip + vec2(0.0, 1.0)), rand(ip + vec2(1.0, 1.0)), u.x), u.y);
@@ -47,63 +48,41 @@ const AnoAI = () => {
 
         float fbm(vec2 x) {
           float v = 0.0;
-          float a = 0.5;
+          float a = 0.3;
           vec2 shift = vec2(100);
           mat2 rot = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5));
           for (int i = 0; i < NUM_OCTAVES; ++i) {
             v += a * noise(x);
             x = rot * x * 2.0 + shift;
-            a *= 0.5;
+            a *= 0.4;
           }
           return v;
         }
 
         void main() {
-          vec2 uv = gl_FragCoord.xy / iResolution.xy;
-          vec2 centeredP = (gl_FragCoord.xy - iResolution.xy * 0.5) / iResolution.y;
-          
-          // Background layer - Stars
-          float starSeed = rand(floor(gl_FragCoord.xy * 0.15));
-          float starBrightness = 0.0;
-          if (starSeed > 0.998) {
-            float twinkle = sin(iTime * (2.0 + starSeed * 10.0) + starSeed * 100.0) * 0.5 + 0.5;
-            starBrightness = pow(twinkle, 3.0) * 0.8;
-          }
-
-          // Aurora Filament Layer
           vec2 shake = vec2(sin(iTime * 1.2) * 0.005, cos(iTime * 2.1) * 0.005);
-          // Scale p down slightly so filaments are larger and fill more screen
-          vec2 p = (centeredP + shake) * mat2(4.0, -3.0, 3.0, 4.0);
-          
+          vec2 p = ((gl_FragCoord.xy + shake * iResolution.xy) - iResolution.xy * 0.5) / iResolution.y * mat2(6.0, -4.0, 4.0, 6.0);
+          vec2 v;
           vec4 o = vec4(0.0);
-          float f = 1.5 + fbm(p + vec2(iTime * 2.0, 0.0)) * 0.8;
+
+          float f = 2.0 + fbm(p + vec2(iTime * 5.0, 0.0)) * 0.5;
 
           for (float i = 0.0; i < 35.0; i++) {
-            vec2 v = p + cos(i * i + (iTime + p.x * 0.05) * 0.02 + i * vec2(11.0, 9.0)) * 3.0 
-                   + vec2(sin(iTime * 1.5 + i) * 0.005, cos(iTime * 1.8 - i) * 0.005);
-            
-            float tailNoise = fbm(v + vec2(iTime * 0.3, i)) * 0.4 * (1.0 - (i / 35.0));
-            
+            v = p + cos(i * i + (iTime + p.x * 0.08) * 0.025 + i * vec2(13.0, 11.0)) * 3.5 + vec2(sin(iTime * 3.0 + i) * 0.003, cos(iTime * 3.5 - i) * 0.003);
+            float tailNoise = fbm(v + vec2(iTime * 0.5, i)) * 0.3 * (1.0 - (i / 35.0));
             vec4 auroraColors = vec4(
-              0.1 + 0.4 * sin(i * 0.15 + iTime * 0.3),
-              0.2 + 0.6 * cos(i * 0.2 + iTime * 0.4),
-              0.6 + 0.4 * sin(i * 0.3 + iTime * 0.25),
+              0.1 + 0.3 * sin(i * 0.2 + iTime * 0.4),
+              0.3 + 0.5 * cos(i * 0.3 + iTime * 0.5),
+              0.7 + 0.3 * sin(i * 0.4 + iTime * 0.3),
               1.0
             );
-
-            // denominator adjustment to spread filaments more towards center
-            float dist = length(max(abs(v), vec2(0.35, 0.35))); 
-            vec4 currentContribution = auroraColors * exp(sin(i * i + iTime * 0.7)) / (dist * 12.0);
-            
-            float visibilityFactor = smoothstep(0.0, 1.0, i / 35.0);
-            o += currentContribution * (1.2 + tailNoise) * visibilityFactor;
+            vec4 currentContribution = auroraColors * exp(sin(i * i + iTime * 0.8)) / length(max(v, vec2(v.x * f * 0.015, v.y * 1.5)));
+            float thinnessFactor = smoothstep(0.0, 1.0, i / 35.0) * 0.6;
+            o += currentContribution * (1.0 + tailNoise * 0.8) * thinnessFactor;
           }
 
-          // Tone mapping and gamma adjustment
-          o = tanh(pow(o / 15.0, vec4(1.1)));
-          vec3 finalCol = o.rgb * 2.0 + vec3(starBrightness);
-
-          gl_FragColor = vec4(finalCol, 1.0);
+          o = tanh(pow(o / 100.0, vec4(1.6)));
+          gl_FragColor = o * 1.5;
         }
       `
     });
@@ -114,7 +93,7 @@ const AnoAI = () => {
 
     let frameId: number;
     const animate = () => {
-      material.uniforms.iTime.value += 0.012;
+      material.uniforms.iTime.value += 0.016;
       renderer.render(scene, camera);
       frameId = requestAnimationFrame(animate);
     };
@@ -129,7 +108,7 @@ const AnoAI = () => {
     return () => {
       cancelAnimationFrame(frameId);
       window.removeEventListener('resize', handleResize);
-      if (container.contains(renderer.domElement)) {
+      if (container && renderer.domElement) {
         container.removeChild(renderer.domElement);
       }
       geometry.dispose();
@@ -139,13 +118,10 @@ const AnoAI = () => {
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed inset-0 -z-10 pointer-events-none overflow-hidden"
-      aria-hidden="true"
-    />
+    <div ref={containerRef} className="fixed inset-0 z-0">
+      <div className="relative z-10 divider" />
+    </div>
   );
 };
 
-export { AnoAI as AnimatedShaderBackground };
 export default AnoAI;

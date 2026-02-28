@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, ClipboardPaste } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 
 interface SmartInputProps {
   value: string;
@@ -11,6 +12,7 @@ interface SmartInputProps {
   rows?: number;
   label?: string;
   guidanceText?: string;
+  autoFocus?: boolean;
 }
 
 export function SmartInput({
@@ -22,11 +24,22 @@ export function SmartInput({
   rows = 4,
   label,
   guidanceText,
+  autoFocus = false,
 }: SmartInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   
   const handleClear = () => {
     onChange("");
+  };
+  
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      onChange(value + text);
+      toast.success("Pasted from clipboard");
+    } catch (err) {
+      toast.error("Failed to paste from clipboard");
+    }
   };
   
   const InputElement = multiline ? "textarea" : "input";
@@ -48,6 +61,7 @@ export function SmartInput({
           placeholder={placeholder}
           maxLength={maxLength}
           rows={multiline ? rows : undefined}
+          autoFocus={autoFocus}
           className={`
             w-full px-4 py-3 
             bg-white/40 dark:bg-white/5 backdrop-blur-md
@@ -75,6 +89,24 @@ export function SmartInput({
               type="button"
             >
               <X className="w-4 h-4 text-slate-600 dark:text-white/60" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+        
+        {/* Paste button (visible when empty and multiline) */}
+        <AnimatePresence>
+          {!value && multiline && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              onClick={handlePaste}
+              className="absolute right-3 top-3 p-1.5 rounded-md bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors flex items-center gap-1.5"
+              type="button"
+              title="Paste from clipboard"
+            >
+              <ClipboardPaste className="w-4 h-4 text-slate-500 dark:text-white/50" />
+              <span className="text-xs font-medium text-slate-500 dark:text-white/50">Paste</span>
             </motion.button>
           )}
         </AnimatePresence>

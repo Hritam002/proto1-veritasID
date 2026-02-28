@@ -20,7 +20,22 @@ const db = new sqlite3.Database(dbPath, (err) => {
         originVerification REAL NOT NULL
       )
     `;
-    db.run(sql);
+    db.run(sql, (err) => {
+      if (err) console.error("Error creating passports table", err);
+    });
+
+    // Create the users table
+    const usersSql = `
+      CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `;
+    db.run(usersSql, (err) => {
+       if (err) console.error("Error creating users table", err);
+    });
   }
 });
 

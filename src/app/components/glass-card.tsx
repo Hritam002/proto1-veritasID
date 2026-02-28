@@ -14,7 +14,7 @@ export function GlassCard({ children, className = "", hover = true, noGlow = fal
   return (
     <motion.div
       className={`
-        relative backdrop-blur-2xl bg-white/40 dark:bg-white/5 
+        relative backdrop-blur-3xl bg-white/40 dark:bg-[#08021a]/60 
         border border-white/40 dark:border-white/10 rounded-2xl p-8
         shadow-[0_8px_32px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.3)]
         transform-gpu

@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Search, AlertCircle, Info } from "lucide-react";
 import { GlassCard } from "../components/glass-card";
-import { GlowButton } from "../components/glow-button";
+import { GradientButton } from "../components/ui/gradient-button";
 import { SmartInput } from "../components/smart-input";
 import { VerificationBadge } from "../components/verification-badge";
 import { TrustScoreMeter } from "../components/trust-score-meter";
 import { ScrollReveal } from "../components/scroll-reveal";
 import { Tooltip } from "../components/tooltip";
+import { LoadingOverlay } from "../components/ui/loading-overlay";
 import { motion, AnimatePresence } from "motion/react";
+import { toast } from "sonner";
 
 export function Verify() {
   const [content, setContent] = useState("");
@@ -39,6 +41,11 @@ export function Verify() {
           contentId: data.certificate.contentId,
           modifications: data.modifications,
         });
+        if (data.status === "authentic") {
+          toast.success("Verification successful! Content is authentic.");
+        } else {
+          toast.warning("Modifications Detected", { description: "Content does not match original signature." });
+        }
       } else {
         setResult({
           status: data.status,
@@ -47,9 +54,11 @@ export function Verify() {
           contentId: "Unknown",
           modifications: data.modifications,
         });
+        toast.warning("Modifications Detected", { description: "Content does not match original signature." });
       }
     } catch (error) {
       console.error("Error verifying passport:", error);
+      toast.error("Connection Error", { description: "Failed to connect to the VeritasID server." });
     }
     
     setIsVerifying(false);
@@ -61,8 +70,10 @@ export function Verify() {
   };
   
   return (
-    <div className="min-h-screen px-6 py-12">
-      <div className="max-w-6xl mx-auto">
+    <>
+      <LoadingOverlay isVisible={isVerifying} message="Verifying Identity..." />
+      <div className="min-h-screen px-6 py-12">
+        <div className="max-w-6xl mx-auto">
         {/* Header */}
         <ScrollReveal>
           <div className="text-center mb-12">
@@ -110,8 +121,8 @@ export function Verify() {
                   guidanceText="Enter content to check its authenticity"
                 />
                 
-                <GlowButton
-                  variant="secondary"
+                <GradientButton
+                  variant="variant"
                   className="w-full"
                   onClick={handleVerify}
                   disabled={!content.trim() || isVerifying}
@@ -129,7 +140,7 @@ export function Verify() {
                   ) : (
                     "Verify Content"
                   )}
-                </GlowButton>
+                </GradientButton>
               </div>
             </GlassCard>
           </ScrollReveal>
@@ -260,5 +271,6 @@ export function Verify() {
         </ScrollReveal>
       </div>
     </div>
+    </>
   );
 }

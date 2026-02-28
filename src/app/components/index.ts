@@ -8,6 +8,7 @@ export { GlassCard } from "./glass-card";
 export { GlowButton } from "./glow-button";
 export { Layout } from "./layout";
 export { LoadingSpinner } from "./loading-spinner";
+export { LoadingOverlay } from "./ui/loading-overlay";
 export { Navigation } from "./navigation";
 export { PageTransition } from "./page-transition";
 export { ScrollReveal } from "./scroll-reveal";

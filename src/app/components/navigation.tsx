@@ -1,10 +1,18 @@
 import { Link, useLocation } from "react-router";
-import { Shield } from "lucide-react";
+import { Shield, LogOut } from "lucide-react";
 import { motion } from "motion/react";
 import { ModeToggle } from "./mode-toggle";
+import { useAuth } from "../contexts/AuthContext";
+import { toast } from "sonner";
 
 export function Navigation() {
   const location = useLocation();
+  const { isAuthenticated, logout, user } = useAuth();
+  
+  const handleLogout = () => {
+    logout();
+    toast.success("Successfully logged out");
+  };
   
   const navItems = [
     { name: "Home", path: "/" },
@@ -62,8 +70,19 @@ export function Navigation() {
             })}
             
             {/* Dark Mode Toggle */}
-            <div className="pl-4 border-l border-slate-300 dark:border-white/10">
+            <div className="flex items-center gap-4 pl-4 border-l border-slate-300 dark:border-white/10">
               <ModeToggle />
+              
+              {isAuthenticated && (
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-white/70 hover:text-red-500 dark:hover:text-red-400 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                  title={`Logged in as ${user?.email}`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
